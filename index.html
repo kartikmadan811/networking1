@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sealed: messages only the right code can open</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Sealed</h1>
+  <p class="tag">Write a message, lock it with a code, share the code another way. The server never sees either.</p>
+</header>
+
+<main>
+  <section id="join" class="panel">
+    <h2>Open a channel</h2>
+    <label>Your name <input id="name" maxlength="24" autocomplete="off" placeholder="Asha"></label>
+    <label>Channel name <input id="room" maxlength="32" autocomplete="off" placeholder="project-team-7"></label>
+    <p class="note">Share the channel name with the person you are writing to. Anyone who knows it can see sealed messages, but only the passcode opens them.</p>
+    <button id="joinBtn">Join channel</button>
+    <p id="joinErr" class="err" role="alert"></p>
+  </section>
+
+  <section id="chat" hidden>
+    <div class="bar"><strong id="roomLabel"></strong><span id="presence"></span><span id="status" class="note"></span></div>
+
+    <div class="panel compose">
+      <label>Message <textarea id="text" rows="3" maxlength="1500" placeholder="Meet at the library at 5."></textarea></label>
+      <label>Passcode <input id="code" type="password" autocomplete="off" placeholder="Agree on this outside the app"></label>
+      <button id="sendBtn">Seal and send</button>
+      <p id="sendErr" class="err" role="alert"></p>
+    </div>
+
+    <ul id="feed" aria-live="polite"></ul>
+    <p id="empty" class="note">No messages yet. Seal one above.</p>
+  </section>
+
+  <details class="panel how">
+    <summary>How the encryption works</summary>
+    <p>Everything below happens in your browser using the Web Crypto API.</p>
+    <p><b>Key derivation:</b> PBKDF2 with SHA-256 and 250,000 iterations turns the passcode plus a random 16-byte salt into a 256-bit key. Slowing this step down makes guessing passcodes expensive.</p>
+    <p><b>Encryption:</b> AES-256-GCM with a fresh random 12-byte IV for every message. GCM adds an authentication tag, so a wrong passcode or a tampered message fails to open instead of producing garbage.</p>
+    <p><b>Transport:</b> Only salt, IV and ciphertext travel over Socket.IO (use HTTPS in deployment). The server stores them in memory for 24 hours and relays them in real time.</p>
+    <p><b>Server hardening:</b> Helmet security headers and CSP, rate limiting, strict input validation, payload size caps, no plaintext logging.</p>
+  </details>
+</main>
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
